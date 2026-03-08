@@ -8,7 +8,14 @@ branch so that CI pipelines can **build, test, and lint only what changed**.
 
 Quick start::
 
-    uv-delta run --base main
+    # See which packages are impacted
+    uv-delta compare --base main
+
+    # Run pytest only for affected packages
+    uv-delta run --base main -- pytest
+
+    # Run linting only for modified packages
+    uv-delta run --base main --category modified -- ruff check
 
 The three impact tiers mirror cargo-delta's model:
 
@@ -20,7 +27,7 @@ The three impact tiers mirror cargo-delta's model:
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from uv_delta.config import load_config as load_config
 from uv_delta.delta import (

@@ -1,6 +1,6 @@
 [project]
 name = "uv-delta"
-version = "0.1.0"
+version = "0.2.0"
 description = "Detect which packages in a UV workspace are impacted by changes in a Git feature branch. Build, test, and lint only the packages you need."
 readme = "README.md"
 authors = [
