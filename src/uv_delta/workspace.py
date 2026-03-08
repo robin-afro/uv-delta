@@ -668,6 +668,7 @@ def discover_workspace(
 def analyze_workspace(
     workspace_root: Path | None = None,
     config: DeltaConfig | None = None,
+    quiet: bool = False,
 ) -> WorkspaceTree:
     """Perform a full workspace analysis and return a ``WorkspaceTree``.
 
@@ -683,6 +684,7 @@ def analyze_workspace(
         workspace_root: Explicit workspace root directory.  When ``None``,
             the root is discovered by walking upward from the cwd.
         config: Delta configuration.  Defaults are used when ``None``.
+        quiet: Suppress diagnostic output on stderr.
 
     Returns:
         A ``WorkspaceTree`` containing the file tree and package graph.
@@ -690,6 +692,10 @@ def analyze_workspace(
     Raises:
         WorkspaceError: On any discovery or parsing failure.
     """
+    def log(msg: str) -> None:
+        if not quiet:
+            _print_stderr(msg)
+
     if config is None:
         config = DeltaConfig()
 
@@ -710,28 +716,28 @@ def analyze_workspace(
     member_patterns: list[str] = workspace_table.get("members", [])
     exclude_patterns: list[str] = workspace_table.get("exclude", [])
 
-    _print_stderr(f"Workspace root       : {workspace_root}")
-    _print_stderr(f"Member patterns      : {member_patterns}")
+    log(f"Workspace root       : {workspace_root}")
+    log(f"Member patterns      : {member_patterns}")
     if exclude_patterns:
-        _print_stderr(f"Exclude patterns     : {exclude_patterns}")
+        log(f"Exclude patterns     : {exclude_patterns}")
 
     # --- Resolve member directories ---
     member_dirs = _resolve_members(workspace_root, member_patterns, exclude_patterns)
 
     if not member_dirs:
-        _print_stderr(
+        log(
             "Warning: no workspace members found. "
             "Check [tool.uv.workspace].members patterns."
         )
 
-    _print_stderr(f"Resolved {len(member_dirs)} member package(s):")
+    log(f"Resolved {len(member_dirs)} member package(s):")
     for d in member_dirs:
         try:
             rel = d.relative_to(workspace_root)
         except ValueError:
             rel = d
-        _print_stderr(f"  - {rel}")
-    _print_stderr("")
+        log(f"  - {rel}")
+    log("")
 
     # --- Collect package info ---
     packages = _collect_package_infos(workspace_root, member_dirs)
@@ -739,19 +745,19 @@ def analyze_workspace(
     # --- Build dependency graph ---
     graph = _build_package_graph(packages)
 
-    _print_stderr(f"Package dependency graph ({len(graph)} packages):")
+    log(f"Package dependency graph ({len(graph)} packages):")
     for pkg_name, deps in sorted(graph.packages.items()):
         if deps:
-            _print_stderr(f"  {pkg_name} -> {', '.join(sorted(deps))}")
+            log(f"  {pkg_name} -> {', '.join(sorted(deps))}")
         else:
-            _print_stderr(f"  {pkg_name} (no workspace deps)")
-    _print_stderr("")
+            log(f"  {pkg_name} (no workspace deps)")
+    log("")
 
     # --- Build file tree ---
     file_tree = _build_file_tree(workspace_root, packages, config)
 
-    _print_stderr(f"Collected {file_tree.file_count()} file node(s) in the workspace tree.")
-    _print_stderr("")
+    log(f"Collected {file_tree.file_count()} file node(s) in the workspace tree.")
+    log("")
 
     return WorkspaceTree(files=file_tree, packages=graph)
 

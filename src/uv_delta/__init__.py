@@ -8,16 +8,7 @@ branch so that CI pipelines can **build, test, and lint only what changed**.
 
 Quick start::
 
-    # 1. Snapshot the baseline (e.g. main branch)
-    git checkout main
-    uv-delta analyze > baseline.json
-
-    # 2. Snapshot the feature branch
-    git checkout feature-branch
-    uv-delta analyze > current.json
-
-    # 3. Find impacted packages
-    uv-delta run --baseline baseline.json --current current.json
+    uv-delta run --base main
 
 The three impact tiers mirror cargo-delta's model:
 
@@ -31,8 +22,6 @@ from __future__ import annotations
 
 __version__ = "0.1.0"
 
-# Public API re-exports — keep this deliberately slim so that downstream code
-# can do ``from uv_delta import analyze_workspace, get_impacted_packages`` etc.
 from uv_delta.config import load_config as load_config
 from uv_delta.delta import (
     format_impact_summary as format_impact_summary,

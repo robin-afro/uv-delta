@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -280,20 +279,6 @@ class WorkspaceTree:
             packages=PackageGraph.from_dict(data["packages"]),
         )
 
-    def to_json(self, indent: int = 2) -> str:
-        """Serialize to a pretty-printed JSON string."""
-        return json.dumps(self.to_dict(), indent=indent)
-
-    @classmethod
-    def from_json(cls, json_str: str) -> WorkspaceTree:
-        """Deserialize from a JSON string."""
-        return cls.from_dict(json.loads(json_str))
-
-    @classmethod
-    def from_json_file(cls, path: Path) -> WorkspaceTree:
-        """Load a WorkspaceTree from a JSON file."""
-        with open(path) as f:
-            return cls.from_dict(json.load(f))
 
 
 @dataclass

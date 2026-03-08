@@ -11,13 +11,6 @@ classification used by cargo-delta:
 * **Required** – affected packages *plus* all of their transitive
   dependencies (i.e. the minimal closure needed to build/test the affected
   set).
-
-Typical usage from the CLI::
-
-    baseline_tree = WorkspaceTree.from_json_file(baseline_path)
-    current_tree  = WorkspaceTree.from_json_file(current_path)
-    git_diff      = get_diff(git_root, config.git)
-    impact        = get_impacted_packages(baseline_tree, current_tree, git_diff, config)
 """
 
 from __future__ import annotations
@@ -25,7 +18,6 @@ from __future__ import annotations
 import fnmatch
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from uv_delta.models import (
     DeltaConfig,
@@ -33,9 +25,6 @@ from uv_delta.models import (
     Impact,
     WorkspaceTree,
 )
-
-if TYPE_CHECKING:
-    pass
 
 
 # ---------------------------------------------------------------------------
@@ -142,33 +131,6 @@ def get_impacted_packages(
         affected=affected,
         required=required,
     )
-
-
-def get_impacted_packages_from_files(
-    baseline_path: Path,
-    current_path: Path,
-    git_diff: GitDiff,
-    config: DeltaConfig | None = None,
-) -> Impact:
-    """Convenience wrapper that loads workspace trees from JSON files.
-
-    Args:
-        baseline_path: Path to the baseline workspace analysis JSON file.
-        current_path: Path to the current workspace analysis JSON file.
-        git_diff: The set of changed and deleted file paths.
-        config: Delta configuration (uses defaults when ``None``).
-
-    Returns:
-        An :class:`~uv_delta.models.Impact` instance.
-
-    Raises:
-        FileNotFoundError: If either JSON file does not exist.
-        json.JSONDecodeError: If either file contains invalid JSON.
-        KeyError: If the JSON structure is not a valid workspace tree.
-    """
-    baseline_tree = WorkspaceTree.from_json_file(baseline_path)
-    current_tree = WorkspaceTree.from_json_file(current_path)
-    return get_impacted_packages(baseline_tree, current_tree, git_diff, config)
 
 
 def format_impact_summary(
@@ -441,80 +403,6 @@ def _is_excluded(file_path: Path, exclude_patterns: list[str]) -> bool:
                     return True
 
     return False
-
-
-def compute_unrelated_files(
-    git_root: Path,
-    workspace_tree: WorkspaceTree,
-    config: DeltaConfig,
-) -> tuple[list[Path], list[Path], list[Path]]:
-    """Classify files in the repository that are NOT in the workspace tree.
-
-    Walks the git repository (respecting exclude patterns) and partitions
-    files that are not accounted for in the workspace file tree into:
-
-    * **filtered** – matched by a file-exclude pattern.
-    * **trip_wire** – matched by a trip-wire pattern.
-    * **unaccounted** – not matched by any rule; these may indicate gaps
-      in the analysis configuration.
-
-    This is a diagnostic aid shown during the ``analyze`` phase.
-
-    Args:
-        git_root: Root of the git repository.
-        workspace_tree: The analyzed workspace tree.
-        config: Delta configuration.
-
-    Returns:
-        A tuple of ``(filtered, trip_wire, unaccounted)`` path lists.
-    """
-    known_paths = workspace_tree.files.distinct_paths()
-    known_strs = {str(p) for p in known_paths}
-
-    filtered: list[Path] = []
-    trip_wire: list[Path] = []
-    unaccounted: list[Path] = []
-
-    for path in sorted(git_root.rglob("*")):
-        if not path.is_file():
-            continue
-
-        try:
-            rel = path.relative_to(git_root)
-        except ValueError:
-            continue
-
-        rel_str = str(rel)
-
-        # Skip if already known
-        if rel_str in known_strs:
-            continue
-
-        # Check exclude patterns
-        if _is_excluded(rel, config.file_exclude_patterns):
-            filtered.append(rel)
-            continue
-
-        # Also skip files inside parser exclude directories
-        if _is_excluded(rel, config.parser.exclude_patterns):
-            filtered.append(rel)
-            continue
-
-        # Check trip wire patterns
-        is_trip = False
-        for tw_pattern in config.trip_wire_patterns:
-            if fnmatch.fnmatch(rel_str, tw_pattern) or fnmatch.fnmatch(
-                rel.name, tw_pattern
-            ):
-                trip_wire.append(rel)
-                is_trip = True
-                break
-        if is_trip:
-            continue
-
-        unaccounted.append(rel)
-
-    return filtered, trip_wire, unaccounted
 
 
 # ---------------------------------------------------------------------------

@@ -225,45 +225,6 @@ def get_diff(
     return GitDiff(changed=changed, deleted=deleted)
 
 
-def _add_uncommitted_changes(
-    git_root: Path,
-    changed: list[Path],
-    deleted: list[Path],
-) -> None:
-    """Extend *changed* and *deleted* with uncommitted working-tree changes.
-
-    This captures staged-but-uncommitted and unstaged modifications so that
-    the user gets accurate results even without committing first.
-    """
-    try:
-        output = run_git(
-            "diff", "--name-status", "HEAD", cwd=git_root, check=False
-        )
-    except GitError:
-        return
-
-    existing_changed = {p for p in changed}
-    existing_deleted = {p for p in deleted}
-
-    for line in output.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        parts = line.split("\t", maxsplit=1)
-        if len(parts) < 2:
-            continue
-        status = parts[0].strip()
-        file_path = Path(parts[1].strip())
-
-        if status.startswith("D"):
-            if file_path not in existing_deleted:
-                deleted.append(file_path)
-                existing_deleted.add(file_path)
-        elif file_path not in existing_changed:
-            changed.append(file_path)
-            existing_changed.add(file_path)
-
-
 def get_diff_between_refs(
     git_root: Path,
     base_ref: str,
